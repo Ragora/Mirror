@@ -1801,6 +1801,8 @@ namespace Mirror
             }
 
             RebuildObservers(identity, true);
+
+            NetworkCallbacks.OnSpawned?.Invoke(identity.netId, identity.gameObject);
         }
 
         // internal Unspawn function which has the 'resetState' parameter.
@@ -1896,6 +1898,8 @@ namespace Mirror
                 identity.ResetState();
                 identity.gameObject.SetActive(false);
             }
+
+            NetworkCallbacks.OnDespawned?.Invoke(identity.netId);
         }
 
         /// <summary>This takes an object that has been spawned and un-spawns it.</summary>

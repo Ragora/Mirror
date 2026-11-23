@@ -1412,6 +1412,8 @@ namespace Mirror
                         comp.InvokeDeferredSyncCallbacks();
 
                     BootstrapIdentity(identity);
+
+                    NetworkCallbacks.OnSpawned?.Invoke(identity.netId, identity.gameObject);
                 }
                 else Debug.LogWarning("Found null entry in NetworkClient.spawned. This is unexpected. Was the NetworkIdentity not destroyed properly?");
             }
@@ -1473,6 +1475,8 @@ namespace Mirror
 
                 // Invoke callbacks after host-visible state is ready.
                 InvokeIdentityCallbacks(identity);
+
+                NetworkCallbacks.OnSpawned(identity.netId, identity.gameObject);
             }
         }
 
@@ -1629,6 +1633,8 @@ namespace Mirror
                 if (isSpawnFinished)
                 {
                     ApplySpawnPayload(identity, message);
+
+                    NetworkCallbacks.OnSpawned?.Invoke(identity.netId, identity.gameObject);
                 }
                 else
                 {
@@ -1636,14 +1642,14 @@ namespace Mirror
                     // add to spawned because later when we ApplySpawnPayload
                     // there may be SyncVars that cross-reference other objects
 
-                    // When deferring ApplySpawnPayload via pendingSpawns until OnObjectSpawnFinished, 
-                    // simply copying the SpawnMessage struct isn't sufficient. The payload is an 
-                    // ArraySegment<byte> referencing the original buffer received from the server, 
-                    // managed by the client's NetworkReaderPooled. This buffer may be recycled or 
-                    // reused after OnSpawn but before ApplySpawnPayload, leading to corruption 
-                    // (e.g., EndOfStreamException in NetworkReader.ReadBlittable when reading past 
-                    // available bytes, as seen with 20+ objects in Benchmark). Deep copying payload 
-                    // ensures the data remains intact and independent of the reader's pooled buffer 
+                    // When deferring ApplySpawnPayload via pendingSpawns until OnObjectSpawnFinished,
+                    // simply copying the SpawnMessage struct isn't sufficient. The payload is an
+                    // ArraySegment<byte> referencing the original buffer received from the server,
+                    // managed by the client's NetworkReaderPooled. This buffer may be recycled or
+                    // reused after OnSpawn but before ApplySpawnPayload, leading to corruption
+                    // (e.g., EndOfStreamException in NetworkReader.ReadBlittable when reading past
+                    // available bytes, as seen with 20+ objects in Benchmark). Deep copying payload
+                    // ensures the data remains intact and independent of the reader's pooled buffer
                     // lifecycle, preventing corruption during deferred application.
                     // Note that payload.Count is 0 if there are no components to deserialize, which
                     // means payload.Array is null, so we must skip the deep copy in such cases.
@@ -2026,6 +2032,8 @@ namespace Mirror
                 // remove from dictionary no matter how it is unspawned
                 connection.owned.Remove(identity); // if any
                 spawned.Remove(netId);
+
+                NetworkCallbacks.OnDespawned?.Invoke(netId);
             }
             //else Debug.LogWarning($"Did not find target for destroy message for {netId}");
         }
