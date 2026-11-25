@@ -49,16 +49,45 @@ namespace Mirror
             return null;
         }
 
+        /// <summary>
+        /// Sets the reference to a new network identity. Must be called on server.
+        /// </summary>
         public virtual void SetReferencedNetworkIdentity(NetworkIdentity referenced)
         {
+            if (!InternalNetworkBehavior.isServer)
+            {
+                Debug.LogError("SetReferencedNetworkIdentity must be called on server!");
+                return;
+            }
+
             InternalSetReferencedNetworkIdentity(referenced);
         }
 
         protected void InternalSetReferencedNetworkIdentity(NetworkIdentity referenced)
         {
+            if (referenced == null)
+            {
+                // Nothing to do
+                if (!NetworkID.HasValue)
+                {
+                    return;
+                }
+
+                NetworkID = null;
+                OnDirty?.Invoke();
+
+                return;
+            }
+
+            // No change
+            if (NetworkID == referenced.netId) { return; }
+
             NetworkID = referenced.netId;
 
             OnDirty?.Invoke();
+
+            // On server: Notify immediately
+            OnSpawned?.Invoke(referenced.gameObject);
         }
 
         public void Clear()
