@@ -799,6 +799,11 @@ namespace Mirror
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
+        protected virtual AsyncOperation LoadSceneAsync(in string newSceneName)
+        {
+            return SceneManager.LoadSceneAsync(newSceneName);
+        }
+
         /// <summary>The name of the current network scene.</summary>
         // set by NetworkManager when changing the scene.
         // new clients will automatically load this scene.
@@ -845,7 +850,7 @@ namespace Mirror
             // it will be re-enabled in FinishLoadScene.
             NetworkServer.isLoadingScene = true;
 
-            loadingSceneAsync = SceneManager.LoadSceneAsync(newSceneName);
+            loadingSceneAsync = this.LoadSceneAsync(newSceneName);
 
             // ServerChangeScene can be called when stopping the server
             // when this happens the server is not active so does not need to tell clients about the change
