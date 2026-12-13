@@ -799,6 +799,16 @@ namespace Mirror
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
+        protected virtual AsyncOperation LoadSceneAsync(in string newSceneName, LoadSceneMode loadSceneMode = default)
+        {
+            return SceneManager.LoadSceneAsync(newSceneName, loadSceneMode);
+        }
+
+        protected virtual AsyncOperation UnloadSceneAsync(in string newSceneName, UnloadSceneOptions unloadSceneOptions = default)
+        {
+            return SceneManager.UnloadSceneAsync(newSceneName, unloadSceneOptions);
+        }
+
         /// <summary>The name of the current network scene.</summary>
         // set by NetworkManager when changing the scene.
         // new clients will automatically load this scene.
@@ -845,7 +855,7 @@ namespace Mirror
             // it will be re-enabled in FinishLoadScene.
             NetworkServer.isLoadingScene = true;
 
-            loadingSceneAsync = SceneManager.LoadSceneAsync(newSceneName);
+            loadingSceneAsync = this.LoadSceneAsync(newSceneName);
 
             // ServerChangeScene can be called when stopping the server
             // when this happens the server is not active so does not need to tell clients about the change
@@ -906,13 +916,13 @@ namespace Mirror
             switch (sceneOperation)
             {
                 case SceneOperation.Normal:
-                    loadingSceneAsync = SceneManager.LoadSceneAsync(newSceneName);
+                    loadingSceneAsync = this.LoadSceneAsync(newSceneName);
                     break;
                 case SceneOperation.LoadAdditive:
                     // Ensure additive scene is not already loaded on client by name or path
                     // since we don't know which was passed in the Scene message
                     if (!SceneManager.GetSceneByName(newSceneName).IsValid() && !SceneManager.GetSceneByPath(newSceneName).IsValid())
-                        loadingSceneAsync = SceneManager.LoadSceneAsync(newSceneName, LoadSceneMode.Additive);
+                        loadingSceneAsync = this.LoadSceneAsync(newSceneName, LoadSceneMode.Additive);
                     else
                     {
                         Debug.LogWarning($"Scene {newSceneName} is already loaded");
@@ -925,7 +935,7 @@ namespace Mirror
                     // Ensure additive scene is actually loaded on client by name or path
                     // since we don't know which was passed in the Scene message
                     if (SceneManager.GetSceneByName(newSceneName).IsValid() || SceneManager.GetSceneByPath(newSceneName).IsValid())
-                        loadingSceneAsync = SceneManager.UnloadSceneAsync(newSceneName, UnloadSceneOptions.UnloadAllEmbeddedSceneObjects);
+                        loadingSceneAsync = this.UnloadSceneAsync(newSceneName, UnloadSceneOptions.UnloadAllEmbeddedSceneObjects);
                     else
                     {
                         Debug.LogWarning($"Cannot unload {newSceneName} with UnloadAdditive operation");
