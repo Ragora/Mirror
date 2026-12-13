@@ -6,6 +6,38 @@ using UnityEngine;
 namespace Mirror
 {
     /// <summary>
+    /// Simple wrapper for type safe network references in sync list types. Entries can be invalid on client
+    /// until the associated object is spawned or becomes relevant.
+    /// </summary>
+    public sealed record NetworkReference
+    {
+        public uint? NetworkID;
+
+        public NetworkIdentity GetReferencedNetworkIdentity()
+        {
+            // Nothing to read
+            if (!NetworkID.HasValue) { return null; }
+
+            if (NetworkServer.active)
+            {
+                if (NetworkServer.spawned.TryGetValue(NetworkID.Value, out NetworkIdentity spawned))
+                {
+                    return spawned;
+                }
+            }
+            else
+            {
+                if (NetworkClient.spawned.TryGetValue(NetworkID.Value, out NetworkIdentity spawned))
+                {
+                    return spawned;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Specialized type explicitly representing a reference to a game object in a networked context. Intended
     /// for referencing objects whose interest is typically going to be the same state in all cases.
     /// </summary>
@@ -13,7 +45,10 @@ namespace Mirror
     {
         protected uint? NetworkID;
 
+        [NonSerialized]
         public Action<GameObject> OnSpawned;
+
+        [NonSerialized]
         public Action OnCleared;
 
         public NetworkGameObjectReference()
